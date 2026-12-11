@@ -1,0 +1,19 @@
+{
+  "name": "doofinder",
+  "owner": {
+    "name": "Doofinder",
+    "email": "developers@doofinder.com"
+  },
+  "metadata": {
+    "description": "Official Doofinder plugins for Claude."
+  },
+  "plugins": [
+    {
+      "name": "doofinder",
+      "source": "./plugins/doofinder",
+      "description": "Connect Doofinder to Claude to manage your store's search experience without leaving the chat. Ask about your catalog and search data, request edits and configuration changes, all without switching tabs or logging into a separate dashboard.",
+      "category": "Commerce & Shopping",
+      "homepage": "https://support.doofinder.com/integrations/management-mcp"
+    }
+  ]
+}

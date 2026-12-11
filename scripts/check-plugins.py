@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Cross-platform consistency checks for the plugins in this repo.
+
+Claude has an official validator (`claude plugin validate`); Codex does not, so
+this covers the Codex side plus everything that must agree between the two.
+"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+errors: list[str] = []
+
+
+def load(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        errors.append(f"{path.relative_to(ROOT)}: missing")
+    except json.JSONDecodeError as e:
+        errors.append(f"{path.relative_to(ROOT)}: invalid JSON ({e})")
+    return None
+
+
+def check_ref(base: Path, ref, label: str):
+    """A ./relative path in a manifest must exist inside the plugin dir."""
+    if not isinstance(ref, str) or not ref.startswith("./"):
+        errors.append(f"{label}: {ref!r} must be a ./relative path")
+        return
+    target = (base / ref).resolve()
+    if not target.is_relative_to(base.resolve()) or not target.exists():
+        errors.append(f"{label}: {ref} does not exist in {base.relative_to(ROOT)}")
+
+
+claude_mp = load(ROOT / ".claude-plugin/marketplace.json") or {}
+codex_mp = load(ROOT / ".agents/plugins/marketplace.json") or {}
+
+claude_entries = {p["name"]: ROOT / p["source"] for p in claude_mp.get("plugins", [])}
+codex_entries = {}
+for p in codex_mp.get("plugins", []):
+    src = p.get("source", {})
+    if src.get("source") != "local":
+        errors.append(f"codex marketplace {p.get('name')}: expected a local source")
+        continue
+    codex_entries[p["name"]] = ROOT / src["path"]
+    for key in ("installation", "authentication"):
+        if key not in p.get("policy", {}):
+            errors.append(f"codex marketplace {p['name']}: policy.{key} is required")
+    if "category" not in p:
+        errors.append(f"codex marketplace {p['name']}: category is required")
+
+on_disk = {d.name for d in (ROOT / "plugins").iterdir() if d.is_dir()}
+for name, entries in (("claude", claude_entries), ("codex", codex_entries)):
+    for missing in sorted(on_disk - entries.keys()):
+        errors.append(f"{name} marketplace: plugins/{missing} is not listed")
+
+for name in sorted(on_disk):
+    base = ROOT / "plugins" / name
+    for label, entries in (("claude", claude_entries), ("codex", codex_entries)):
+        if name in entries and entries[name].resolve() != base.resolve():
+            errors.append(f"{label} marketplace: {name} points to {entries[name]}")
+
+    claude = load(base / ".claude-plugin/plugin.json") or {}
+    codex = load(base / ".codex-plugin/plugin.json") or {}
+
+    for key in ("name", "version", "homepage"):
+        if claude.get(key) != codex.get(key):
+            errors.append(f"{name}: {key} differs between manifests "
+                          f"(claude={claude.get(key)!r}, codex={codex.get(key)!r})")
+    # Store listings: marketplace entries must mirror their manifests.
+    claude_entry = next((p for p in claude_mp.get("plugins", []) if p["name"] == name), {})
+    codex_entry = next((p for p in codex_mp.get("plugins", []) if p["name"] == name), {})
+    if claude_entry.get("description", claude.get("description")) != claude.get("description"):
+        errors.append(f"{name}: claude marketplace description differs from its plugin.json")
+    if codex_entry.get("category") != codex.get("interface", {}).get("category"):
+        errors.append(f"{name}: codex marketplace category differs from interface.category")
+    if codex.get("description") != codex.get("interface", {}).get("longDescription"):
+        errors.append(f"{name}: codex description differs from interface.longDescription")
+
+    if codex.get("name") != name:
+        errors.append(f"{name}: manifest name {codex.get('name')!r} != directory name")
+
+    for label, manifest in (("claude", claude), ("codex", codex)):
+        if "mcpServers" in manifest:
+            check_ref(base, manifest["mcpServers"], f"{name} {label} mcpServers")
+    for key in ("composerIcon", "logo"):
+        if key in codex.get("interface", {}):
+            check_ref(base, codex["interface"][key], f"{name} codex interface.{key}")
+
+    mcp = load(base / ".mcp.json") or {}
+    for server, cfg in mcp.get("mcpServers", {}).items():
+        kind = cfg.get("type")
+        if kind == "http" and not str(cfg.get("url", "")).startswith("https://"):
+            errors.append(f"{name} .mcp.json {server}: http server needs an https url")
+        elif kind == "stdio" and "command" not in cfg:
+            errors.append(f"{name} .mcp.json {server}: stdio server needs a command")
+        elif kind not in ("http", "stdio"):
+            errors.append(f"{name} .mcp.json {server}: type must be http or stdio")
+
+if errors:
+    print("\n".join(f"✗ {e}" for e in errors))
+    sys.exit(1)
+print(f"✔ {len(on_disk)} plugin(s) consistent across Claude and Codex")

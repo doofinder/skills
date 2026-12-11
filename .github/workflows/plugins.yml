@@ -1,0 +1,39 @@
+name: plugins
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Cross-platform consistency (Codex + shared files)
+        run: python3 scripts/check-plugins.py
+
+      - name: Claude marketplace
+        run: npx -y @anthropic-ai/claude-code plugin validate .
+
+      - name: Claude plugins
+        run: for d in plugins/*/; do npx -y @anthropic-ai/claude-code plugin validate "$d"; done
+
+      - name: OpenAI package builds
+        run: make -C openai
+
+      - name: Codex marketplace installs the plugins
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex-home
+        run: |
+          mkdir -p "$CODEX_HOME"
+          npx -y @openai/codex plugin marketplace add .
+          for d in plugins/*/; do
+            npx -y @openai/codex plugin add "$(basename "$d")@doofinder"
+          done
+          npx -y @openai/codex mcp list | tee mcp.txt
+          grep -q 'https://admin.doofinder.com/mcp' mcp.txt

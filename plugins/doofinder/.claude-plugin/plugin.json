@@ -1,0 +1,21 @@
+{
+  "name": "doofinder",
+  "version": "1.0.0",
+  "description": "Connect Doofinder to Claude to manage your store's search experience without leaving the chat. Ask about your catalog and search data, request edits and configuration changes, all without switching tabs or logging into a separate dashboard.",
+  "author": {
+    "name": "Doofinder",
+    "email": "developers@doofinder.com",
+    "url": "https://www.doofinder.com/"
+  },
+  "homepage": "https://support.doofinder.com/integrations/management-mcp",
+  "repository": "https://github.com/doofinder/skills",
+  "license": "MIT",
+  "keywords": [
+    "search",
+    "ecommerce",
+    "site search",
+    "analytics",
+    "merchandising"
+  ],
+  "mcpServers": "./.mcp.json"
+}

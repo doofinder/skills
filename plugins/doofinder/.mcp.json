@@ -1,6 +1,7 @@
 {
   "mcpServers": {
     "doofinder": {
+      "type": "http",
       "url": "https://admin.doofinder.com/mcp",
       "extensions": {
         "com.openai": {
