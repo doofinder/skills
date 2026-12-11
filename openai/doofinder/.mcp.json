@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "doofinder": {
+      "url": "https://admin.doofinder.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://admin.doofinder.com/oauth/authorize",
+            "tokenUrl": "https://admin.doofinder.com/oauth/token",
+            "registrationUrl": "https://admin.doofinder.com/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}
