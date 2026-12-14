@@ -17,5 +17,6 @@
     "analytics",
     "merchandising"
   ],
+  "skills": "./shared/skills/",
   "mcpServers": "./.mcp.json"
 }

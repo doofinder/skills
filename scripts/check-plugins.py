@@ -49,34 +49,19 @@ for p in codex_mp.get("plugins", []):
     if "category" not in p:
         errors.append(f"codex marketplace {p['name']}: category is required")
 
-# Each plugin has two folders: plugins/claude/<name> and
-# plugins/openai/<name> (Codex). They can't share one, because the Claude
-# directory scans the whole submitted folder and rejects the Codex MCP file
-# (it holds OAuth config) from non-verified organizations.
-DIRS = {"claude": ROOT / "plugins/claude", "codex": ROOT / "plugins/openai"}
-on_disk = {label: {d.name for d in root.iterdir() if d.is_dir()} if root.is_dir() else set()
-           for label, root in DIRS.items()}
-for missing in sorted(on_disk["claude"] ^ on_disk["codex"]):
-    errors.append(f"{missing}: needs both plugins/claude/{missing} and plugins/openai/{missing}")
+on_disk = {d.name for d in (ROOT / "plugins").iterdir() if d.is_dir()}
 for label, entries in (("claude", claude_entries), ("codex", codex_entries)):
-    for missing in sorted(on_disk[label] - entries.keys()):
-        errors.append(f"{label} marketplace: {DIRS[label].relative_to(ROOT)}/{missing} is not listed")
+    for missing in sorted(on_disk - entries.keys()):
+        errors.append(f"{label} marketplace: plugins/{missing} is not listed")
 
-for name in sorted(on_disk["claude"] & on_disk["codex"]):
-    cbase, xbase = DIRS["claude"] / name, DIRS["codex"] / name
-    for label, entries, base in (("claude", claude_entries, cbase), ("codex", codex_entries, xbase)):
+for name in sorted(on_disk):
+    base = ROOT / "plugins" / name
+    for label, entries in (("claude", claude_entries), ("codex", codex_entries)):
         if name in entries and entries[name].resolve() != base.resolve():
             errors.append(f"{label} marketplace: {name} points to {entries[name]}")
 
-    # The Claude folder must hold only what Claude reads.
-    for f in sorted(cbase.rglob("*")):
-        rel = f.relative_to(cbase).as_posix()
-        if f.is_file() and rel not in (".mcp.json", "README.md", ".claude-plugin/plugin.json", ".claude-plugin/icon.png") \
-                and not rel.startswith(("skills/", "commands/", "agents/")):
-            errors.append(f"{name}: plugins/claude/{name}/{rel} is not a Claude file; keep Codex files in plugins/openai/{name}")
-
-    claude = load(cbase / ".claude-plugin/plugin.json") or {}
-    codex = load(xbase / ".codex-plugin/plugin.json") or {}
+    claude = load(base / ".claude-plugin/plugin.json") or {}
+    codex = load(base / ".codex-plugin/plugin.json") or {}
 
     for key in ("name", "version", "homepage"):
         if claude.get(key) != codex.get(key):
@@ -96,20 +81,20 @@ for name in sorted(on_disk["claude"] & on_disk["codex"]):
         errors.append(f"{name}: manifest name {codex.get('name')!r} != directory name")
 
     for label, manifest in (("claude", claude), ("codex", codex)):
-        if "mcpServers" in manifest:
-            check_ref(cbase if label == "claude" else xbase, manifest["mcpServers"], f"{name} {label} mcpServers")
+        if manifest.get("skills") != "./shared/skills/":
+            errors.append(f"{name} {label}: skills must be ./shared/skills/")
+        if manifest.get("mcpServers") != "./.mcp.json":
+            errors.append(f"{name} {label}: mcpServers must be ./.mcp.json")
+    if not any((base / "shared/skills").glob("*/SKILL.md")):
+        errors.append(f"{name}: shared/skills has no skills")
     for key in ("composerIcon", "logo"):
         if key in codex.get("interface", {}):
-            check_ref(xbase, codex["interface"][key], f"{name} codex interface.{key}")
+            check_ref(base, codex["interface"][key], f"{name} codex interface.{key}")
 
-    # Codex's MCP file may add the OpenAI-only `extensions` block (OAuth);
-    # the Claude directory rejects it from non-verified orgs, so the two
-    # files must otherwise match.
-    if claude.get("mcpServers", "./.mcp.json") != "./.mcp.json":
-        errors.append(f"{name}: claude mcpServers must be ./.mcp.json")
-    mcps = {"claude": load(cbase / ".mcp.json") or {}}
-    if isinstance(codex.get("mcpServers"), str):
-        mcps["codex"] = load(xbase / codex["mcpServers"]) or {}
+    mcps = {
+        "shared": load(base / ".mcp.json") or {},
+        "openai": load(ROOT / "openai" / name / ".mcp.json") or {},
+    }
     for label, mcp in mcps.items():
         for server, cfg in mcp.get("mcpServers", {}).items():
             kind = cfg.get("type")
@@ -119,15 +104,14 @@ for name in sorted(on_disk["claude"] & on_disk["codex"]):
                 errors.append(f"{name} {label} mcp {server}: stdio server needs a command")
             elif kind not in ("http", "stdio"):
                 errors.append(f"{name} {label} mcp {server}: type must be http or stdio")
-    claude_servers = mcps["claude"].get("mcpServers", {})
-    for server, cfg in claude_servers.items():
+    shared_servers = mcps["shared"].get("mcpServers", {})
+    for server, cfg in shared_servers.items():
         if "extensions" in cfg:
-            errors.append(f"{name} .mcp.json {server}: `extensions` belongs only in the codex mcp file")
-    if "codex" in mcps:
-        codex_servers = {s: {k: v for k, v in c.items() if k != "extensions"}
-                         for s, c in mcps["codex"].get("mcpServers", {}).items()}
-        if codex_servers != claude_servers:
-            errors.append(f"{name}: claude and codex mcp servers differ (ignoring `extensions`)")
+            errors.append(f"{name} .mcp.json {server}: `extensions` belongs only in openai/{name}/.mcp.json")
+    portal_servers = {s: {k: v for k, v in c.items() if k != "extensions"}
+                      for s, c in mcps["openai"].get("mcpServers", {}).items()}
+    if portal_servers != shared_servers:
+        errors.append(f"{name}: shared and portal mcp servers differ (ignoring `extensions`)")
 
     # Claude directory listing. The listing fields (icon, privacyPolicyUrl,
     # supportUrl, ...) each draw a portal warning when set in plugin.json, so
@@ -139,19 +123,19 @@ for name in sorted(on_disk["claude"] & on_disk["codex"]):
         if key in claude:
             errors.append(f"{name}: drop claude {key} from plugin.json (the directory warns on it)")
     privacy = codex_ui.get("privacyPolicyURL")
-    readme = cbase / "README.md"
+    readme = base / "README.md"
     if not readme.is_file():
-        errors.append(f"{name}: plugins/claude/{name}/README.md is missing")
+        errors.append(f"{name}: plugins/{name}/README.md is missing")
     elif f"Privacy Policy]({privacy})" not in readme.read_text(encoding="utf-8"):
-        errors.append(f"{name}: plugins/claude/{name}/README.md needs a [Privacy Policy]({privacy}) link")
-    claude_icon = cbase / ".claude-plugin/icon.png"
-    codex_icon = xbase / str(codex_ui.get("logo", ""))
+        errors.append(f"{name}: plugins/{name}/README.md needs a [Privacy Policy]({privacy}) link")
+    claude_icon = base / ".claude-plugin/icon.png"
+    codex_icon = base / str(codex_ui.get("logo", ""))
     if not claude_icon.is_file():
-        errors.append(f"{name}: plugins/claude/{name}/.claude-plugin/icon.png is missing")
+        errors.append(f"{name}: plugins/{name}/.claude-plugin/icon.png is missing")
     elif not codex_icon.is_file() or claude_icon.read_bytes() != codex_icon.read_bytes():
         errors.append(f"{name}: claude icon differs from the codex logo")
 
 if errors:
     print("\n".join(f"✗ {e}" for e in errors))
     sys.exit(1)
-print(f"✔ {len(on_disk['claude'])} plugin(s) consistent across Claude and Codex")
+print(f"✔ {len(on_disk)} plugin(s) consistent across Claude and Codex")

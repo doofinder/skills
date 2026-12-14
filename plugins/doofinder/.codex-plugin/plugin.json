@@ -15,6 +15,7 @@
     "analytics",
     "merchandising"
   ],
+  "skills": "./shared/skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Doofinder",
@@ -50,7 +51,7 @@
               "description": "Discover the stores and search engines available to the authenticated merchant.",
               "prompt": "Show the stores and search engines in my Doofinder account.",
               "tools_triggered": "account_info",
-              "expected_behavior": "Returns the merchant's two stores (example.com and example.co.uk) and their search engines, with each engine's hashid, language and currency (EUR and GBP), needed for later requests."
+              "expected_behavior": "Returns the merchant's two stores (example.com and example.co.uk) and their search engines, showing language and currency (EUR and GBP) while keeping identifiers internal."
             },
             {
               "description": "Diagnose a product-search issue using the production-equivalent preview.",
@@ -73,8 +74,8 @@
             {
               "description": "Apply a requested, bounded search configuration change.",
               "prompt": "Create an equivalent synonym between 'sneakers' and 'trainers' on my UK search engine.",
-              "tools_triggered": "create_synonyms",
-              "expected_behavior": "Creates the synonym on the example.co.uk engine (en-GB, GBP) and reports that a reindex was requested. The engine already has a 'sneakers, running shoes' rule, which the assistant may mention when it checks the existing synonyms first."
+              "tools_triggered": "account_info, list_synonyms, create_synonyms, list_admin_destinations",
+              "expected_behavior": "Creates the synonym on the example.co.uk engine (en-GB, GBP) and reports that a reindex was requested. Names the store and links to its Synonyms page when available. The engine already has a 'sneakers, running shoes' rule, which the assistant may mention when it checks the existing synonyms first."
             }
           ],
           "negative": [

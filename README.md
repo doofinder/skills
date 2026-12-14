@@ -6,25 +6,22 @@ connector (`https://admin.doofinder.com/mcp`, OAuth).
 
 ## Layout
 
-Each plugin has one folder per platform. They can't share a folder: the Claude
-plugin directory scans the whole submitted folder and rejects the Codex MCP
-file (it carries OAuth config) from organizations that aren't Verified.
+Both marketplaces install the same plugin folder. Edit skills once under
+`shared/skills/`. The Claude directory scans the entire submitted folder, so
+the OpenAI portal's OAuth configuration stays outside it.
 
 ```
-.claude-plugin/marketplace.json     Claude marketplace (this repo)
-.agents/plugins/marketplace.json    Codex marketplace (this repo)
-plugins/
-  claude/doofinder/                 Claude plugin (submit this folder)
-    .claude-plugin/plugin.json      manifest (no listing fields: the directory warns on them)
-    .claude-plugin/icon.png         listing icon, default path (copy of the Codex logo)
-    .mcp.json                       MCP servers (remote server fields only)
-    README.md                       listing text + Privacy Policy link
-  openai/doofinder/                 Codex / ChatGPT plugin
-    .codex-plugin/plugin.json       manifest (+ OpenAI review metadata)
-    .mcp.json                       MCP servers (+ OpenAI `extensions` auth)
-    assets/icon.png
-Makefile                            `make openai` builds the OpenAI portal zips
-scripts/check-plugins.py            keeps the two folders in step (run in CI)
+.claude-plugin/marketplace.json     Claude marketplace
+.agents/plugins/marketplace.json    Codex marketplace
+plugins/doofinder/
+  .claude-plugin/plugin.json        Claude manifest
+  .claude-plugin/icon.png           Claude listing icon
+  .codex-plugin/plugin.json         Codex manifest and OpenAI review metadata
+  .mcp.json                         Claude and Codex MCP servers
+  shared/skills/                    skills for both platforms
+  assets/icon.png                   OpenAI logo
+  README.md                         Claude listing text and Privacy Policy link
+openai/doofinder/.mcp.json          OpenAI portal MCP servers with OAuth extensions
 ```
 
 ## Install
@@ -52,7 +49,8 @@ then open `/plugins` in Codex and install Doofinder.
 make openai           # → dist/openai/<plugin>-<version>.zip
 ```
 
-The zip holds `plugins/openai/<plugin>/` as is.
+The zip contains `.codex-plugin/`, `assets/`, `shared/` and the portal-specific
+`.mcp.json` from `openai/<plugin>/`.
 
 ## CI
 
