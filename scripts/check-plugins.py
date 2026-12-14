@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RAW = "https://raw.githubusercontent.com/doofinder/skills/master"
 errors: list[str] = []
 
 
@@ -72,7 +71,7 @@ for name in sorted(on_disk["claude"] & on_disk["codex"]):
     # The Claude folder must hold only what Claude reads.
     for f in sorted(cbase.rglob("*")):
         rel = f.relative_to(cbase).as_posix()
-        if f.is_file() and rel not in (".mcp.json", "README.md", ".claude-plugin/plugin.json") \
+        if f.is_file() and rel not in (".mcp.json", "README.md", ".claude-plugin/plugin.json", ".claude-plugin/icon.png") \
                 and not rel.startswith(("skills/", "commands/", "agents/")):
             errors.append(f"{name}: plugins/claude/{name}/{rel} is not a Claude file; keep Codex files in plugins/openai/{name}")
 
@@ -131,19 +130,29 @@ for name in sorted(on_disk["claude"] & on_disk["codex"]):
             errors.append(f"{name}: claude and codex mcp servers differ (ignoring `extensions`)")
 
     # Claude directory listing fields that mirror the Codex interface.
-    # Directory listing fields. privacyPolicyUrl must be set explicitly (a
-    # README link only earns a note). The icon is an https URL to the Codex
-    # logo in this repo, not a file: an image in the plugin folder draws an
-    # "images passed without a code check" note.
+    # Claude directory listing fields (plugins-reference: set them only in
+    # plugin.json; Claude Code ignores them at load time). They mirror the
+    # Codex interface. `icon` must be a file inside the plugin, not a URL.
     codex_ui = codex.get("interface", {})
-    if claude.get("privacyPolicyUrl") != codex_ui.get("privacyPolicyURL"):
-        errors.append(f"{name}: claude privacyPolicyUrl differs from codex interface.privacyPolicyURL")
-    logo = str(codex_ui.get("logo", "")).removeprefix("./")
-    icon_url = f"{RAW}/plugins/openai/{name}/{logo}"
-    if claude.get("icon") != icon_url:
-        errors.append(f"{name}: claude icon must be {icon_url}")
-    if not (xbase / logo).is_file():
-        errors.append(f"{name}: codex logo plugins/openai/{name}/{logo} is missing")
+    listing = {
+        "documentationUrl": codex.get("homepage"),
+        "supportUrl": codex_ui.get("supportURL"),
+        "privacyPolicyUrl": codex_ui.get("privacyPolicyURL"),
+        "termsOfServiceUrl": codex_ui.get("termsOfServiceURL"),
+    }
+    for key, want in listing.items():
+        if claude.get(key) != want:
+            errors.append(f"{name}: claude {key} is {claude.get(key)!r}, expected {want!r} (from codex)")
+        elif not str(want).startswith("https://"):
+            errors.append(f"{name}: claude {key} must be an https:// URL")
+    if claude.get("icon") != "./.claude-plugin/icon.png":
+        errors.append(f"{name}: claude icon must be ./.claude-plugin/icon.png")
+    claude_icon = cbase / ".claude-plugin/icon.png"
+    codex_icon = xbase / str(codex_ui.get("logo", ""))
+    if not claude_icon.is_file():
+        errors.append(f"{name}: plugins/claude/{name}/.claude-plugin/icon.png is missing")
+    elif not codex_icon.is_file() or claude_icon.read_bytes() != codex_icon.read_bytes():
+        errors.append(f"{name}: claude icon differs from the codex logo")
 
 if errors:
     print("\n".join(f"✗ {e}" for e in errors))
