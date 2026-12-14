@@ -1,5 +1,5 @@
 ---
-name: doofinder-stores
+name: doofinder-bootstrap
 description: Use for Doofinder requests to list stores or search engines, preview search results, read analytics, manage store settings or search rules, or find a page in the Doofinder admin.
 ---
 
