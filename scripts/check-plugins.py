@@ -129,24 +129,21 @@ for name in sorted(on_disk["claude"] & on_disk["codex"]):
         if codex_servers != claude_servers:
             errors.append(f"{name}: claude and codex mcp servers differ (ignoring `extensions`)")
 
-    # Claude directory listing fields that mirror the Codex interface.
-    # Claude directory listing fields (plugins-reference: set them only in
-    # plugin.json; Claude Code ignores them at load time). They mirror the
-    # Codex interface. `icon` must be a file inside the plugin, not a URL.
+    # Claude directory listing. The listing fields (icon, privacyPolicyUrl,
+    # supportUrl, ...) each draw a portal warning when set in plugin.json, so
+    # we leave them out: the directory finds the icon at its default path and
+    # the privacy policy from a "Privacy" link in the plugin README (both
+    # earn only an info note).
     codex_ui = codex.get("interface", {})
-    listing = {
-        "documentationUrl": codex.get("homepage"),
-        "supportUrl": codex_ui.get("supportURL"),
-        "privacyPolicyUrl": codex_ui.get("privacyPolicyURL"),
-        "termsOfServiceUrl": codex_ui.get("termsOfServiceURL"),
-    }
-    for key, want in listing.items():
-        if claude.get(key) != want:
-            errors.append(f"{name}: claude {key} is {claude.get(key)!r}, expected {want!r} (from codex)")
-        elif not str(want).startswith("https://"):
-            errors.append(f"{name}: claude {key} must be an https:// URL")
-    if claude.get("icon") != "./.claude-plugin/icon.png":
-        errors.append(f"{name}: claude icon must be ./.claude-plugin/icon.png")
+    for key in ("icon", "documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"):
+        if key in claude:
+            errors.append(f"{name}: drop claude {key} from plugin.json (the directory warns on it)")
+    privacy = codex_ui.get("privacyPolicyURL")
+    readme = cbase / "README.md"
+    if not readme.is_file():
+        errors.append(f"{name}: plugins/claude/{name}/README.md is missing")
+    elif f"Privacy Policy]({privacy})" not in readme.read_text(encoding="utf-8"):
+        errors.append(f"{name}: plugins/claude/{name}/README.md needs a [Privacy Policy]({privacy}) link")
     claude_icon = cbase / ".claude-plugin/icon.png"
     codex_icon = xbase / str(codex_ui.get("logo", ""))
     if not claude_icon.is_file():

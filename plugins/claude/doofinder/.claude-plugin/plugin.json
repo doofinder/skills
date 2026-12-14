@@ -8,11 +8,6 @@
     "url": "https://www.doofinder.com/"
   },
   "homepage": "https://support.doofinder.com/integrations/management-mcp",
-  "icon": "./.claude-plugin/icon.png",
-  "documentationUrl": "https://support.doofinder.com/integrations/management-mcp",
-  "supportUrl": "https://support.doofinder.com/",
-  "privacyPolicyUrl": "https://www.doofinder.com/en/privacy-policy",
-  "termsOfServiceUrl": "https://www.doofinder.com/en/terms-and-conditions",
   "repository": "https://github.com/doofinder/skills",
   "license": "MIT",
   "keywords": [

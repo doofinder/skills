@@ -15,10 +15,10 @@ file (it carries OAuth config) from organizations that aren't Verified.
 .agents/plugins/marketplace.json    Codex marketplace (this repo)
 plugins/
   claude/doofinder/                 Claude plugin (submit this folder)
-    .claude-plugin/plugin.json      manifest + directory listing fields
-    .claude-plugin/icon.png         listing icon (copy of the Codex logo)
+    .claude-plugin/plugin.json      manifest (no listing fields: the directory warns on them)
+    .claude-plugin/icon.png         listing icon, default path (copy of the Codex logo)
     .mcp.json                       MCP servers (remote server fields only)
-    README.md                       directory listing text
+    README.md                       listing text + Privacy Policy link
   openai/doofinder/                 Codex / ChatGPT plugin
     .codex-plugin/plugin.json       manifest (+ OpenAI review metadata)
     .mcp.json                       MCP servers (+ OpenAI `extensions` auth)
