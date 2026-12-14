@@ -15,14 +15,13 @@ file (it carries OAuth config) from organizations that aren't Verified.
 .agents/plugins/marketplace.json    Codex marketplace (this repo)
 plugins/
   claude/doofinder/                 Claude plugin (submit this folder)
-    .claude-plugin/plugin.json      manifest
-    .claude-plugin/icon.png         directory icon (same as the Codex logo)
+    .claude-plugin/plugin.json      manifest (icon = URL of the Codex logo)
     .mcp.json                       MCP servers (remote server fields only)
-    README.md                       directory listing text + Privacy link
+    README.md                       directory listing text
   openai/doofinder/                 Codex / ChatGPT plugin
     .codex-plugin/plugin.json       manifest (+ OpenAI review metadata)
     .mcp.json                       MCP servers (+ OpenAI `extensions` auth)
-    assets/icon.png
+    assets/icon.png                 logo, also the Claude icon (raw GitHub URL)
 Makefile                            `make openai` builds the OpenAI portal zips
 scripts/check-plugins.py            keeps the two folders in step (run in CI)
 ```
