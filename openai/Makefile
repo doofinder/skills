@@ -17,7 +17,7 @@ zip:
 	  version=$$(jq -er .version "$$dir/.codex-plugin/plugin.json"); \
 	  out="$(DIST)/$$plugin-$$version.zip"; \
 	  rm -f "$$out"; \
-	  (cd "$$dir" && find . -type f -not -path './.claude-plugin/*' | LC_ALL=C sort | zip -qX -@ "$$out"); \
+	  (cd "$$dir" && find . -type f -not -path './.claude-plugin/*' -not -path './.mcp.json' | LC_ALL=C sort | zip -qX -@ "$$out"); \
 	  echo "$${out#$(ROOT)/}"; \
 	done
 

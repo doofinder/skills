@@ -15,7 +15,7 @@
     "analytics",
     "merchandising"
   ],
-  "mcpServers": "./.mcp.json",
+  "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "Doofinder",
     "shortDescription": "AI Search & Discovery platform",

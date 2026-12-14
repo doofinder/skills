@@ -13,9 +13,12 @@ One directory per plugin, shared by both platforms:
 .agents/plugins/marketplace.json    Codex marketplace (this repo)
 plugins/doofinder/
   .claude-plugin/plugin.json        Claude manifest
+  .claude-plugin/icon.png           Claude directory icon (copy of assets/icon.png)
   .codex-plugin/plugin.json         Codex manifest (+ OpenAI review metadata)
-  .mcp.json                         MCP servers — shared
-  assets/                           shared
+  .codex-plugin/mcp.json            Codex MCP servers (+ OpenAI `extensions`)
+  .mcp.json                         Claude MCP servers (no `extensions`: the
+                                    Claude directory rejects unknown fields)
+  assets/                           Codex assets
 openai/Makefile                     builds the zip for the OpenAI plugin portal
 scripts/check-plugins.py            consistency checks (run in CI)
 ```

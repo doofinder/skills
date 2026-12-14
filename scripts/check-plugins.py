@@ -87,15 +87,42 @@ for name in sorted(on_disk):
         if key in codex.get("interface", {}):
             check_ref(base, codex["interface"][key], f"{name} codex interface.{key}")
 
-    mcp = load(base / ".mcp.json") or {}
-    for server, cfg in mcp.get("mcpServers", {}).items():
-        kind = cfg.get("type")
-        if kind == "http" and not str(cfg.get("url", "")).startswith("https://"):
-            errors.append(f"{name} .mcp.json {server}: http server needs an https url")
-        elif kind == "stdio" and "command" not in cfg:
-            errors.append(f"{name} .mcp.json {server}: stdio server needs a command")
-        elif kind not in ("http", "stdio"):
-            errors.append(f"{name} .mcp.json {server}: type must be http or stdio")
+    # Claude reads ./.mcp.json; Codex reads its own copy, which may add the
+    # OpenAI-only `extensions` block. The Claude directory rejects that field
+    # (from non-verified orgs), so the two files must otherwise match.
+    if claude.get("mcpServers", "./.mcp.json") != "./.mcp.json":
+        errors.append(f"{name}: claude mcpServers must be ./.mcp.json")
+    mcps = {"claude": load(base / ".mcp.json") or {}}
+    if isinstance(codex.get("mcpServers"), str):
+        mcps["codex"] = load(base / codex["mcpServers"]) or {}
+    for label, mcp in mcps.items():
+        for server, cfg in mcp.get("mcpServers", {}).items():
+            kind = cfg.get("type")
+            if kind == "http" and not str(cfg.get("url", "")).startswith("https://"):
+                errors.append(f"{name} {label} mcp {server}: http server needs an https url")
+            elif kind == "stdio" and "command" not in cfg:
+                errors.append(f"{name} {label} mcp {server}: stdio server needs a command")
+            elif kind not in ("http", "stdio"):
+                errors.append(f"{name} {label} mcp {server}: type must be http or stdio")
+    claude_servers = mcps["claude"].get("mcpServers", {})
+    for server, cfg in claude_servers.items():
+        if "extensions" in cfg:
+            errors.append(f"{name} .mcp.json {server}: `extensions` belongs only in the codex mcp file")
+    if "codex" in mcps:
+        codex_servers = {s: {k: v for k, v in c.items() if k != "extensions"}
+                         for s, c in mcps["codex"].get("mcpServers", {}).items()}
+        if codex_servers != claude_servers:
+            errors.append(f"{name}: claude and codex mcp servers differ (ignoring `extensions`)")
+
+    # Claude directory listing fields that mirror the Codex interface.
+    if claude.get("privacyPolicyUrl") != codex.get("interface", {}).get("privacyPolicyURL"):
+        errors.append(f"{name}: claude privacyPolicyUrl differs from codex interface.privacyPolicyURL")
+    claude_icon = base / ".claude-plugin/icon.png"
+    codex_icon = base / str(codex.get("interface", {}).get("logo", ""))
+    if not claude_icon.is_file():
+        errors.append(f"{name}: .claude-plugin/icon.png is missing")
+    elif codex_icon.is_file() and claude_icon.read_bytes() != codex_icon.read_bytes():
+        errors.append(f"{name}: .claude-plugin/icon.png differs from the codex logo")
 
 if errors:
     print("\n".join(f"✗ {e}" for e in errors))
