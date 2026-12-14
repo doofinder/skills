@@ -21,10 +21,10 @@ jobs:
         run: npx -y @anthropic-ai/claude-code plugin validate .
 
       - name: Claude plugins
-        run: for d in plugins/*/; do npx -y @anthropic-ai/claude-code plugin validate "$d"; done
+        run: for d in plugins/claude/*/; do npx -y @anthropic-ai/claude-code plugin validate "$d"; done
 
       - name: OpenAI package builds
-        run: make -C openai
+        run: make openai
 
       - name: Codex marketplace installs the plugins
         env:
@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p "$CODEX_HOME"
           npx -y @openai/codex plugin marketplace add .
-          for d in plugins/*/; do
+          for d in plugins/openai/*/; do
             npx -y @openai/codex plugin add "$(basename "$d")@doofinder"
           done
           npx -y @openai/codex mcp list | tee mcp.txt

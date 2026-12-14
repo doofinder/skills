@@ -6,21 +6,25 @@ connector (`https://admin.doofinder.com/mcp`, OAuth).
 
 ## Layout
 
-One directory per plugin, shared by both platforms:
+Each plugin has one folder per platform. They can't share a folder: the Claude
+plugin directory scans the whole submitted folder and rejects the Codex MCP
+file (it carries OAuth config) from organizations that aren't Verified.
 
 ```
 .claude-plugin/marketplace.json     Claude marketplace (this repo)
 .agents/plugins/marketplace.json    Codex marketplace (this repo)
-plugins/doofinder/
-  .claude-plugin/plugin.json        Claude manifest
-  .claude-plugin/icon.png           Claude directory icon (copy of assets/icon.png)
-  .codex-plugin/plugin.json         Codex manifest (+ OpenAI review metadata)
-  .codex-plugin/mcp.json            Codex MCP servers (+ OpenAI `extensions`)
-  .mcp.json                         Claude MCP servers (no `extensions`: the
-                                    Claude directory rejects unknown fields)
-  assets/                           Codex assets
-openai/Makefile                     builds the zip for the OpenAI plugin portal
-scripts/check-plugins.py            consistency checks (run in CI)
+plugins/
+  claude/doofinder/                 Claude plugin (submit this folder)
+    .claude-plugin/plugin.json      manifest
+    .claude-plugin/icon.png         directory icon (same as the Codex logo)
+    .mcp.json                       MCP servers (remote server fields only)
+    README.md                       directory listing text + Privacy link
+  openai/doofinder/                 Codex / ChatGPT plugin
+    .codex-plugin/plugin.json       manifest (+ OpenAI review metadata)
+    .mcp.json                       MCP servers (+ OpenAI `extensions` auth)
+    assets/icon.png
+Makefile                            `make openai` builds the OpenAI portal zips
+scripts/check-plugins.py            keeps the two folders in step (run in CI)
 ```
 
 ## Install
@@ -45,10 +49,10 @@ then open `/plugins` in Codex and install Doofinder.
 ## Package for the OpenAI portal
 
 ```
-make -C openai        # → openai/dist/<plugin>-<version>.zip
+make openai           # → dist/openai/<plugin>-<version>.zip
 ```
 
-The zip excludes Claude-only files.
+The zip holds `plugins/openai/<plugin>/` as is.
 
 ## CI
 

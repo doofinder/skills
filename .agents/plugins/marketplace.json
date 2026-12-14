@@ -8,7 +8,7 @@
       "name": "doofinder",
       "source": {
         "source": "local",
-        "path": "./plugins/doofinder"
+        "path": "./plugins/openai/doofinder"
       },
       "policy": {
         "installation": "AVAILABLE",
