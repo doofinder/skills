@@ -21,7 +21,7 @@ jobs:
         run: npx -y @anthropic-ai/claude-code plugin validate .
 
       - name: Claude plugins
-        run: for d in plugins/*/; do npx -y @anthropic-ai/claude-code plugin validate "$d"; done
+        run: for d in plugins/*/; do npx -y @anthropic-ai/claude-code plugin validate --strict --profile directory "$d"; done
 
       - name: OpenAI package builds
         run: make openai

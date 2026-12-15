@@ -93,7 +93,7 @@ for name in sorted(on_disk):
 
     mcps = {
         "shared": load(base / ".mcp.json") or {},
-        "openai": load(ROOT / "openai" / name / ".mcp.json") or {},
+        "openai": load(ROOT / ".agents/plugins" / name / ".mcp.json") or {},
     }
     for label, mcp in mcps.items():
         for server, cfg in mcp.get("mcpServers", {}).items():
@@ -107,7 +107,7 @@ for name in sorted(on_disk):
     shared_servers = mcps["shared"].get("mcpServers", {})
     for server, cfg in shared_servers.items():
         if "extensions" in cfg:
-            errors.append(f"{name} .mcp.json {server}: `extensions` belongs only in openai/{name}/.mcp.json")
+            errors.append(f"{name} .mcp.json {server}: `extensions` belongs only in .agents/plugins/{name}/.mcp.json")
     portal_servers = {s: {k: v for k, v in c.items() if k != "extensions"}
                       for s, c in mcps["openai"].get("mcpServers", {}).items()}
     if portal_servers != shared_servers:

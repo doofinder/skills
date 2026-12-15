@@ -13,6 +13,7 @@ the OpenAI portal's OAuth configuration stays outside it.
 ```
 .claude-plugin/marketplace.json     Claude marketplace
 .agents/plugins/marketplace.json    Codex marketplace
+.agents/plugins/doofinder/.mcp.json OpenAI portal MCP servers with OAuth extensions
 plugins/doofinder/
   .claude-plugin/plugin.json        Claude manifest
   .claude-plugin/icon.png           Claude listing icon
@@ -21,7 +22,6 @@ plugins/doofinder/
   shared/skills/                    skills for both platforms
   assets/icon.png                   OpenAI logo
   README.md                         Claude listing text and Privacy Policy link
-openai/doofinder/.mcp.json          OpenAI portal MCP servers with OAuth extensions
 ```
 
 ## Install
@@ -46,13 +46,21 @@ then open `/plugins` in Codex and install Doofinder.
 ## Package for the OpenAI portal
 
 ```
-make openai           # → dist/openai/<plugin>-<version>.zip
+make openai           # → dist/<plugin>-<version>.zip
 ```
 
 The zip contains `.codex-plugin/`, `assets/`, `shared/` and the portal-specific
-`.mcp.json` from `openai/<plugin>/`.
+`.mcp.json` from `.agents/plugins/<plugin>/`.
 
 ## CI
 
 `.github/workflows/plugins.yml` runs `scripts/check-plugins.py`,
-`claude plugin validate`, a Codex install smoke test, and the OpenAI packaging.
+Claude marketplace validation, a Codex install smoke test, and the OpenAI
+packaging. It also checks each Claude submission folder with:
+
+```
+claude plugin validate --strict --profile directory plugins/doofinder
+```
+
+This checks the plugin locally, not the publisher’s verification status.
+The Claude directory runs additional checks on submission.
