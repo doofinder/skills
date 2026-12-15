@@ -25,4 +25,4 @@ Choose the matching destination by description. Use its exact `url` as the targe
 
 After a successful creation, always include the link when available. If only a management page is returned, link to that page and tell the user what to look for. If no matching URL is available, say so without repeating the action.
 
-Example: “I created the **sneakers ↔ trainers** synonym for **North Shop** (English, UK) and requested a reindex. Look for **sneakers** in [Synonyms](<returned-url>).”
+For example, after creating **sneakers ↔ trainers**, find the Synonyms page returned by `list_admin_destinations` for that engine. Link the word **Synonyms** to its exact `url` and tell the user to look for **sneakers** on that page. If the tool returns no matching URL, leave **Synonyms** as plain text.
