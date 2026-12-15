@@ -1,66 +1,97 @@
-# skills
+# Doofinder for Claude Code and Codex
 
-Doofinder plugins for Claude and OpenAI Codex / ChatGPT. For now each plugin
-bundles the [Doofinder Management MCP](https://support.doofinder.com/integrations/management-mcp)
-connector (`https://admin.doofinder.com/mcp`, OAuth).
-
-## Layout
-
-Both marketplaces install the same plugin folder. Edit skills once under
-`shared/skills/`. The Claude directory scans the entire submitted folder, so
-the OpenAI portal's OAuth configuration stays outside it.
-
-```
-.claude-plugin/marketplace.json     Claude marketplace
-.agents/plugins/marketplace.json    Codex marketplace
-.agents/plugins/doofinder/.mcp.json OpenAI portal MCP servers with OAuth extensions
-plugins/doofinder/
-  .claude-plugin/plugin.json        Claude manifest
-  .claude-plugin/icon.png           Claude listing icon
-  .codex-plugin/plugin.json         Codex manifest and OpenAI review metadata
-  .mcp.json                         Claude and Codex MCP servers
-  shared/skills/                    skills for both platforms
-  assets/icon.png                   OpenAI logo
-  README.md                         Claude listing text and Privacy Policy link
-```
+Use the [Doofinder Management MCP](https://support.doofinder.com/integrations/management-mcp)
+to preview search results, review analytics, and manage search rules. The
+shared `doofinder-bootstrap` skill helps Claude and Codex select the right
+store and link back to the Doofinder admin.
 
 ## Install
 
-**Claude Code**
+### Claude Code
 
+```sh
+claude plugin install doofinder --marketplace doofinder/skills
 ```
-/plugin install doofinder --marketplace doofinder/skills
-```
 
-(older versions: `/plugin marketplace add doofinder/skills` then
-`/plugin install doofinder@doofinder`). Run `/mcp` to sign in.
+In Claude Code, run `/mcp`, select **doofinder**, and sign in. See the
+[Claude plugin README](plugins/doofinder/README.md) for example prompts.
 
-**Codex**
+### Codex
 
-```
+```sh
 codex plugin marketplace add doofinder/skills
+codex plugin add doofinder@doofinder
 ```
 
-then open `/plugins` in Codex and install Doofinder.
+## Repository layout
+
+Both marketplaces install `plugins/doofinder/` directly from this repository.
+Edit the [shared skill](plugins/doofinder/shared/skills/doofinder-bootstrap/SKILL.md)
+once for both clients.
+
+```text
+.
+├── .agents
+│   └── plugins
+│       ├── doofinder
+│       │   └── .mcp.json
+│       └── marketplace.json
+├── .claude-plugin
+│   └── marketplace.json
+├── dist
+│   └── doofinder-1.0.0.zip
+├── .github
+│   └── workflows
+│       └── plugins.yml
+├── .gitignore
+├── LICENSE
+├── Makefile
+├── plugins
+│   └── doofinder
+│       ├── assets
+│       │   └── icon.png
+│       ├── .claude-plugin
+│       │   ├── icon.png
+│       │   └── plugin.json
+│       ├── .codex-plugin
+│       │   └── plugin.json
+│       ├── .mcp.json
+│       ├── README.md
+│       └── shared
+│           └── skills
+│               └── doofinder-bootstrap
+│                   ├── agents
+│                   │   └── openai.yaml
+│                   └── SKILL.md
+├── README.md
+└── scripts
+    └── check-plugins.py
+```
 
 ## Package for the OpenAI portal
 
+```sh
+make openai
 ```
-make openai           # → dist/<plugin>-<version>.zip
-```
 
-The zip contains `.codex-plugin/`, `assets/`, `shared/` and the portal-specific
-`.mcp.json` from `.agents/plugins/<plugin>/`.
+The build writes the ZIP directly to `dist/`, for example
+`dist/doofinder-1.0.0.zip`. The version comes from the Codex manifest.
 
-## CI
+The ZIP contains `.codex-plugin/`, `assets/`, and `shared/`. Its root
+`.mcp.json` comes from `.agents/plugins/doofinder/.mcp.json`. This keeps the
+portal OAuth settings outside `plugins/doofinder/`, the folder Claude scans.
 
-`.github/workflows/plugins.yml` runs `scripts/check-plugins.py`,
-Claude marketplace validation, a Codex install smoke test, and the OpenAI
-packaging. It also checks each Claude submission folder with:
+## Validate
 
-```
+```sh
+python3 scripts/check-plugins.py
+claude plugin validate .
 claude plugin validate --strict --profile directory plugins/doofinder
 ```
 
-This checks the plugin locally, not the publisher’s verification status.
-The Claude directory runs additional checks on submission.
+The directory profile checks the plugin locally. It cannot confirm acceptance
+for an unverified organization. Anthropic runs additional safety and policy
+checks on submission.
+
+[CI](.github/workflows/plugins.yml) also builds the OpenAI ZIP and checks that
+installing the Codex plugin registers `https://admin.doofinder.com/mcp`.
