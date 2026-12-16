@@ -18,14 +18,8 @@ server (`https://admin.doofinder.com/mcp`) to Claude Code.
 
 ## Setup
 
-1. Install the plugin:
-
-   ```
-   /plugin install doofinder@doofinder
-   ```
-
-2. Run `/mcp`, pick **doofinder** and sign in with your Doofinder account.
-   Claude only sees the stores and data your account can access.
+Add Doofinder to Claude, then sign in with your Doofinder account when Claude
+asks. Claude only sees the stores and data your account can access.
 
 ## Example prompts
 

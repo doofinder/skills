@@ -100,8 +100,15 @@ for name in sorted(on_disk):
     for label, manifest in (("claude", claude), ("codex", codex)):
         if manifest.get("skills") != "./shared/skills/":
             errors.append(f"{name} {label}: skills must be ./shared/skills/")
-        if manifest.get("mcpServers") != "./.mcp.json":
-            errors.append(f"{name} {label}: mcpServers must be ./.mcp.json")
+    if codex.get("mcpServers") != "./.mcp.json":
+        errors.append(f"{name} codex: mcpServers must be ./.mcp.json")
+    # The Claude directory flags text that names settings files, so the Claude
+    # manifest leaves mcpServers out: Claude and Codex both load ./.mcp.json
+    # from the plugin root by default.
+    if "mcpServers" in claude:
+        errors.append(f"{name} claude: drop mcpServers; ./.mcp.json loads by default")
+    if not (base / ".mcp.json").is_file():
+        errors.append(f"{name}: plugins/{name}/.mcp.json is missing")
     if not any((base / "shared/skills").glob("*/SKILL.md")):
         errors.append(f"{name}: shared/skills has no skills")
     for key in ("composerIcon", "logo"):
