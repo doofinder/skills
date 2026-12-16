@@ -10,6 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 errors: list[str] = []
+MEDIA = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp",
+         ".ttf", ".otf", ".woff", ".woff2", ".eot"}
 
 
 def load(path: Path):
@@ -56,12 +58,27 @@ for label, entries in (("claude", claude_entries), ("codex", codex_entries)):
 
 for name in sorted(on_disk):
     base = ROOT / "plugins" / name
+    codex_base = ROOT / ".agents/plugins" / name
+    # Both marketplaces install plugins/<name>/: Codex reads the Claude
+    # manifest there. The Codex manifest ships only in the portal ZIP.
     for label, entries in (("claude", claude_entries), ("codex", codex_entries)):
         if name in entries and entries[name].resolve() != base.resolve():
             errors.append(f"{label} marketplace: {name} points to {entries[name]}")
 
     claude = load(base / ".claude-plugin/plugin.json") or {}
-    codex = load(base / ".codex-plugin/plugin.json") or {}
+    codex = load(codex_base / ".codex-plugin/plugin.json") or {}
+
+    # The Claude directory accepts no image or font in a new plugin other than
+    # .claude-plugin/icon.png, and no text that points to an image. Codex-only
+    # files (manifest, logo) live in .agents/plugins/<name>/, which reaches
+    # the shared skills through a symlink that `make openai` resolves.
+    for f in base.rglob("*"):
+        rel = f.relative_to(base).as_posix()
+        if f.is_file() and f.suffix.lower() in MEDIA and rel != ".claude-plugin/icon.png":
+            errors.append(f"{name}: plugins/{name}/{rel} must not ship in the Claude plugin")
+    shared_link = codex_base / "shared"
+    if not shared_link.is_symlink() or shared_link.resolve() != (base / "shared").resolve():
+        errors.append(f"{name}: .agents/plugins/{name}/shared must be a symlink to plugins/{name}/shared")
 
     for key in ("name", "version", "homepage"):
         if claude.get(key) != codex.get(key):
@@ -89,11 +106,11 @@ for name in sorted(on_disk):
         errors.append(f"{name}: shared/skills has no skills")
     for key in ("composerIcon", "logo"):
         if key in codex.get("interface", {}):
-            check_ref(base, codex["interface"][key], f"{name} codex interface.{key}")
+            check_ref(codex_base, codex["interface"][key], f"{name} codex interface.{key}")
 
     mcps = {
         "shared": load(base / ".mcp.json") or {},
-        "openai": load(ROOT / ".agents/plugins" / name / ".mcp.json") or {},
+        "openai": load(codex_base / ".mcp.json") or {},
     }
     for label, mcp in mcps.items():
         for server, cfg in mcp.get("mcpServers", {}).items():
@@ -129,7 +146,7 @@ for name in sorted(on_disk):
     elif f"Privacy Policy]({privacy})" not in readme.read_text(encoding="utf-8"):
         errors.append(f"{name}: plugins/{name}/README.md needs a [Privacy Policy]({privacy}) link")
     claude_icon = base / ".claude-plugin/icon.png"
-    codex_icon = base / str(codex_ui.get("logo", ""))
+    codex_icon = codex_base / str(codex_ui.get("logo", ""))
     if not claude_icon.is_file():
         errors.append(f"{name}: plugins/{name}/.claude-plugin/icon.png is missing")
     elif not codex_icon.is_file() or claude_icon.read_bytes() != codex_icon.read_bytes():

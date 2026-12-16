@@ -24,7 +24,11 @@ jobs:
         run: for d in plugins/*/; do npx -y @anthropic-ai/claude-code plugin validate --strict --profile directory "$d"; done
 
       - name: OpenAI package builds
-        run: make openai
+        run: |
+          make openai
+          for z in dist/*.zip; do
+            unzip -Z1 "$z" | grep -q '^shared/skills/.*/SKILL.md$' || { echo "$z has no skills"; exit 1; }
+          done
 
       - name: Codex marketplace installs the plugins
         env:
@@ -37,3 +41,9 @@ jobs:
           done
           npx -y @openai/codex mcp list | tee mcp.txt
           grep -q 'https://admin.doofinder.com/mcp' mcp.txt
+          for d in plugins/*/; do
+            for skill in "$d"shared/skills/*/SKILL.md; do
+              rel=${skill#"$d"}
+              ls "$CODEX_HOME"/plugins/cache/doofinder/"$(basename "$d")"/*/"$rel" >/dev/null
+            done
+          done

@@ -25,21 +25,34 @@ codex plugin add doofinder@doofinder
 
 ## Repository layout
 
-Both marketplaces install `plugins/doofinder/` directly from this repository.
-Edit the [shared skill](plugins/doofinder/shared/skills/doofinder-bootstrap/SKILL.md)
+Claude installs `plugins/doofinder/`, which holds only Claude files: the
+directory accepts no image other than `.claude-plugin/icon.png` and no text
+that points to an image. The Codex manifest and logo live in
+`.agents/plugins/doofinder/`, whose `shared` folder is a symlink to the Claude
+plugin's. Edit the [shared skill](plugins/doofinder/shared/skills/doofinder-bootstrap/SKILL.md)
 once for both clients.
+
+Both marketplaces install `plugins/doofinder/`: Codex reads its
+`.claude-plugin/plugin.json` and installs the skill and MCP server from it. The
+Codex manifest in `.agents/plugins/doofinder/` is used only for the portal ZIP
+from `make openai`, which resolves the `shared` symlink.
 
 ```text
 .
 ├── .agents
 │   └── plugins
 │       ├── doofinder
-│       │   └── .mcp.json
+│       │   ├── assets
+│       │   │   └── icon.png
+│       │   ├── .codex-plugin
+│       │   │   └── plugin.json
+│       │   ├── .mcp.json
+│       │   └── shared -> ../../../plugins/doofinder/shared
 │       └── marketplace.json
 ├── .claude-plugin
 │   └── marketplace.json
 ├── dist
-│   └── doofinder-1.0.0.zip
+│   └── doofinder-2.0.0.zip
 ├── .github
 │   └── workflows
 │       └── plugins.yml
@@ -48,12 +61,8 @@ once for both clients.
 ├── Makefile
 ├── plugins
 │   └── doofinder
-│       ├── assets
-│       │   └── icon.png
 │       ├── .claude-plugin
 │       │   ├── icon.png
-│       │   └── plugin.json
-│       ├── .codex-plugin
 │       │   └── plugin.json
 │       ├── .mcp.json
 │       ├── README.md
@@ -75,11 +84,12 @@ make openai
 ```
 
 The build writes the ZIP directly to `dist/`, for example
-`dist/doofinder-1.0.0.zip`. The version comes from the Codex manifest.
+`dist/doofinder-2.0.0.zip`. The version comes from the Codex manifest.
 
-The ZIP contains `.codex-plugin/`, `assets/`, and `shared/`. Its root
-`.mcp.json` comes from `.agents/plugins/doofinder/.mcp.json`. This keeps the
-portal OAuth settings outside `plugins/doofinder/`, the folder Claude scans.
+The ZIP is `.agents/plugins/doofinder/` with the `shared` symlink resolved:
+`.codex-plugin/`, `assets/`, `shared/` and `.mcp.json`. This keeps the portal
+OAuth settings, the Codex manifest and its logo outside `plugins/doofinder/`,
+the folder Claude scans.
 
 ## Validate
 
